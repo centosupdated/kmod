@@ -1,6 +1,6 @@
 Name:		kmod
 Version:	14
-Release:	2%{?dist}
+Release:	9%{?dist}
 Summary:	Linux kernel module management utilities
 
 Group:		System Environment/Kernel
@@ -8,6 +8,7 @@ License:	GPLv2+
 URL:		http://git.kernel.org/?p=utils/kernel/kmod/kmod.git;a=summary
 Source0:	ftp://ftp.kernel.org/pub/linux/utils/kernel/kmod/%{name}-%{version}.tar.xz
 Source1:	weak-modules
+Source2:	depmod.conf.dist
 Exclusiveos:	Linux
 
 BuildRoot:	%(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
@@ -21,6 +22,12 @@ Requires: %{name}-libs%{?_isa} = %{version}-%{release}
 Provides:	module-init-tools = 4.0-1
 Obsoletes:	module-init-tools < 4.0-1
 Provides:	/sbin/modprobe
+
+# Required for the weak-modules script
+Requires:	/usr/bin/nm
+Requires:	/usr/bin/gzip
+Requires:	/usr/bin/xz
+Requires:	/usr/bin/cpio
 
 %description
 The kmod package provides various programs needed for automatic
@@ -79,6 +86,8 @@ mkdir -p $RPM_BUILD_ROOT%{_prefix}/lib/modprobe.d
 mkdir -p $RPM_BUILD_ROOT/sbin
 install -m 755 %{SOURCE1} $RPM_BUILD_ROOT%{_sbindir}/weak-modules
 
+install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
+
 %post libs -p /sbin/ldconfig
 
 %postun libs -p /sbin/ldconfig
@@ -96,6 +105,7 @@ install -m 755 %{SOURCE1} $RPM_BUILD_ROOT%{_sbindir}/weak-modules
 %{_sbindir}/lsmod
 %{_sbindir}/depmod
 %{_sbindir}/weak-modules
+%{_sysconfdir}/depmod.d/dist.conf
 %attr(0644,root,root) %{_mandir}/man5/*.5*
 %attr(0644,root,root) %{_mandir}/man8/*.8*
 %doc NEWS README TODO COPYING
@@ -109,6 +119,32 @@ install -m 755 %{SOURCE1} $RPM_BUILD_ROOT%{_sbindir}/weak-modules
 %{_libdir}/libkmod.so
 
 %changelog
+* Tue Apr  1 2014 David Shea <dshea@redhat.com> - 14-9
+- Support initramfs files with early_cpio
+  Resolves: rhbz#1070035
+
+* Wed Feb 26 2014 David Shea <dshea@redhat.com> - 14-8
+- Support xz-compressed and uncompressed initramfs files
+  Resolves: rhbz#1070035
+
+* Tue Feb 25 2014 David Shea <dshea@redhat.com> - 14-7
+- Require binutils for weak-modules
+  Resolves: rhbz#1069612
+
+* Mon Feb 17 2014 David Shea <dshea@redhat.com> - 14-6
+- Added a depmod search order as /etc/depmod.d/dist.conf
+  Resolves: rhbz#1065354
+
+* Fri Jan 24 2014 Daniel Mach <dmach@redhat.com> - 14-5
+- Mass rebuild 2014-01-24
+
+* Mon Jan 06 2014 Václav Pavlín <vpavlin@redhat.com> - 14-4
+- Version bump due to build fail
+  Resolves: rhbz#1048868
+
+* Fri Dec 27 2013 Daniel Mach <dmach@redhat.com> - 14-3
+- Mass rebuild 2013-12-27
+
 * Wed Aug 07 2013 Václav Pavlín <vpavlin@redhat.com> - 14-2
 - Run tests during build
 

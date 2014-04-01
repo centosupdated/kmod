@@ -71,6 +71,78 @@ read_modules_list() {
     done
 }
 
+pad() {
+    local len=$1
+    local padding=$2
+
+    echo "$(( $len + (($padding - ($len % $padding)) % $padding) ))"
+}
+
+cpio_len() {
+    local input=$1
+    local maxlen="$(( $(stat -c %s "$input") - 110))"
+    local len=0
+    local cpio_filename
+    local cpio_namesize
+    local cpio_filename
+    local cpio_headersize
+
+    while [ "$len" -lt "$maxlen" ]; do
+        cpio_filesize="0x$(dd if="$input" bs=1 skip="$(($len + 54))" count=8 2>/dev/null)"
+        cpio_namesize="0x$(dd if="$input" bs=1 skip="$(($len + 94))" count=8 2>/dev/null)"
+        cpio_filename="$(dd if="$input" bs=1 skip="$(($len + 110))" count="$(($cpio_namesize))" 2>/dev/null)"
+
+        # Pad the header size to a multiple of 4
+        cpio_headersize="$(pad "$((110 + $cpio_namesize))" 4)"
+
+        # Pad the file length to a multiple of 4
+        cpio_filesize="$(pad "$cpio_filesize" 4)"
+
+        len="$(($len + $cpio_headersize + $cpio_filesize))"
+
+        if [ "$cpio_filename" = "TRAILER!!!" ]; then
+            break
+        fi
+    done
+
+    # Pad the whole thing to a multiple of 512
+    echo "$(pad "$len" 512)"
+}
+
+decompress_initramfs() {
+    local input=$1
+    local output=$2
+
+    # First, check if this is compressed at all
+    if cpio -i -t < "$input" > /dev/null 2>/dev/null; then
+        # If this archive contains a file early_cpio, it's a trick. Strip off
+        # the early cpio archive and try again.
+        if cpio -i -t < "$input" 2>/dev/null | grep -q '^early_cpio$' ; then
+            dd if="$input" of="${tmpdir}/post_early_cpio.img" ibs=1 skip="$(cpio_len "$input")" 2>/dev/null
+            decompress_initramfs "${tmpdir}/post_early_cpio.img" "$output"
+            retval="$?"
+            rm -f "${tmpdir}/post_early_cpio.img"
+            return $retval
+        fi
+
+        cp "$input" "$output"
+        return 0
+    fi
+
+    # Try gzip
+    if gzip -cd < "$input" > "$output" 2>/dev/null ; then
+        return 0
+    fi
+
+    # Next try xz
+    if xz -cd < "$input" > "$output" 2>/dev/null ; then
+        return 0
+    fi
+
+    echo "Unable to decompress $input: Unknown format" >&2
+    return 1
+}
+
 # read_old_initramfs:
 compare_initramfs_modules() {
     local old_initramfs=$1
@@ -81,16 +153,20 @@ compare_initramfs_modules() {
     mkdir "$tmpdir/old_initramfs"
     mkdir "$tmpdir/new_initramfs"
 
+    decompress_initramfs "$old_initramfs" "$tmpdir/old_initramfs.img"
     pushd "$tmpdir/old_initramfs" >/dev/null
-    zcat "$old_initramfs" | cpio -i 2>/dev/null
+    cpio -i < "$tmpdir/old_initramfs.img" 2>/dev/null
+    rm "$tmpdir/old_initramfs.img"
     n=0; for i in `find . -iname \*.ko|sort`; do
         old_initramfs_modules[n]="$i"
         n=$((n+1))
     done
     popd >/dev/null
 
+    decompress_initramfs "$new_initramfs" "$tmpdir/new_initramfs.img"
     pushd "$tmpdir/new_initramfs" >/dev/null
-    zcat "$new_initramfs" | cpio -i 2>/dev/null
+    cpio -i < "$tmpdir/new_initramfs.img" 2>/dev/null
+    rm "$tmpdir/new_initramfs.img"
     n=0; for i in `find . -iname \*.ko|sort`; do
         new_initramfs_modules[n]="$i"
         n=$((n+1))
