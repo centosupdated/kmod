@@ -65,7 +65,7 @@ read_modules_list() {
             module_krels[n]=$(krel_of_module ${modules[n]})
         else
             # Try to extract the kernel release from the path
-            set -- "${modules[n]#/lib/modules/}"
+            set -- "${modules[n]#*/lib/modules/}"
             module_krels[n]=${1%%/*}
         fi
     done
@@ -351,7 +351,7 @@ add_modules() {
 		# kernel. We need to create symlinks for compatible kernels
 		# under /lib/modules and rerun depmod/dracut for those.
 
-		subpath=`echo $module | sed -nre "s:/lib/modules/$module_krel/([^/]*)/(.*):\2:p"`
+                subpath=`echo $module | sed -nre "s:(/usr)?/lib/modules/$module_krel/([^/]*)/(.*):\3:p"`
                 weak_module="/lib/modules/$krel/weak-updates/${subpath#/}"
                 if [ -r "$weak_module" ]; then
                     weak_krel=$(krel_of_module "$weak_module")
@@ -400,7 +400,7 @@ remove_modules() {
 		# Module is going to be removed, update initramfs.
 		module_has_changed $module $krel
 
-                subpath="${module#/lib/modules/$module_krel/extra}"
+                subpath="${module#*/lib/modules/$module_krel/extra}"
                 weak_module="/lib/modules/$krel/weak-updates/${subpath#/}"
                 if [ "$module" == "`readlink $weak_module`" ]; then
                     [ -n "$verbose" ] && echo \
@@ -440,7 +440,7 @@ add_kernel() {
         [ "$add_krel" = "$krel" ] && continue
         [ -d /lib/modules/$krel/extra ] || continue
         for module in $(find /lib/modules/$krel/extra -name '*.ko'); do
-            subpath="${module#/lib/modules/$krel/extra}"
+            subpath="${module#*/lib/modules/$krel/extra}"
             weak_module="/lib/modules/$add_krel/weak-updates/${subpath#/}"
             [ -e "$weak_module" ] && continue
             if module_is_compatible $module $add_krel; then

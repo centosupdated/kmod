@@ -1,6 +1,6 @@
 Name:		kmod
 Version:	14
-Release:	9%{?dist}
+Release:	10%{?dist}
 Summary:	Linux kernel module management utilities
 
 Group:		System Environment/Kernel
@@ -119,6 +119,10 @@ install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
 %{_libdir}/libkmod.so
 
 %changelog
+* Tue Jan 14 2015 David Shea <dshea@redhat.com> - 14-10
+- Allow module paths to start with /usr
+  Resolves: rhbz#1177266
+
 * Tue Apr  1 2014 David Shea <dshea@redhat.com> - 14-9
 - Support initramfs files with early_cpio
   Resolves: rhbz#1070035
