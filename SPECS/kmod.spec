@@ -1,6 +1,6 @@
 Name:		kmod
 Version:	20
-Release:	5%{?dist}
+Release:	8%{?dist}
 Summary:	Linux kernel module management utilities
 
 Group:		System Environment/Kernel
@@ -120,6 +120,10 @@ install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
 %{_libdir}/libkmod.so
 
 %changelog
+* Tue Aug 30 2016 Tony Camuso <tcamuso@redhat.com> - 20-8
+- Patch weak-modules to correctly handle powerpc TOC. symbol
+  Resolves: rhbz#1367662
+
 * Wed Jun  3 2015 David Shea <dshea@redhat.com> - 20-5
 - Check for changes in non-module files that affect that initramfs
   Resolves: rhbz#1108166
