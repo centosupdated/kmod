@@ -1,6 +1,6 @@
 Name:		kmod
 Version:	20
-Release:	8%{?dist}
+Release:	9%{?dist}
 Summary:	Linux kernel module management utilities
 
 Group:		System Environment/Kernel
@@ -12,6 +12,11 @@ Source2:	depmod.conf.dist
 Exclusiveos:	Linux
 
 BuildRoot:	%(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
+
+Patch01:	kmod-%{version}-%{release}-0001-depmod-Don-t-fall-back-to-uname-on-bad-version.patch
+Patch02:	kmod-%{version}-%{release}-0002-depmod-Ignore-PowerPC64-ABIv2-.TOC.-symbol.patch
+Patch03:	kmod-%{version}-%{release}-0003-libkmod-Handle-long-lines-in-proc-modules.patch
+
 BuildRequires:	chrpath
 BuildRequires:	zlib-devel
 BuildRequires:	xz-devel
@@ -55,6 +60,9 @@ applications that wish to load or unload Linux kernel modules.
 
 %prep
 %setup -q
+%patch01 -p1 -b .0001-depmod-Don-t-fall-back-to-uname-on-bad-version
+%patch02 -p1 -b .0002-depmod-Ignore-PowerPC64-ABIv2-.TOC.-symbol
+%patch03 -p1 -b .0003-libkmod-Handle-long-lines-in-proc-modules
 
 %build
 export V=1
@@ -120,9 +128,20 @@ install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
 %{_libdir}/libkmod.so
 
 %changelog
-* Tue Aug 30 2016 Tony Camuso <tcamuso@redhat.com> - 20-8
-- Patch weak-modules to correctly handle powerpc TOC. symbol
-  Resolves: rhbz#1367662
+* Fri Sep  2 2016 Tony Camuso <tcamuso@redhat.com> - 20-9
+- Must be bumped to 20-9 due to changes and version bumps in the
+  7.2-z stream.
+  Resolves: rhbz#1320204
+
+* Sat Jun 25 2016 Tony Camuso <tcamuso@redhat.com> - 20-7
+- Backported some needed fixes.
+  Resolves: rhbz#1320204
+
+* Fri Feb 26 2016 David Shea <dshea@redhat.com> - 20-6
+- Accept '.' as part of a symbol exported by the kernel
+  Resolves: rhbz#1283486
+- Check the addon modules of the new kernel for exported symbols
+  Resolves: rhbz#1296465
 
 * Wed Jun  3 2015 David Shea <dshea@redhat.com> - 20-5
 - Check for changes in non-module files that affect that initramfs
@@ -146,7 +165,7 @@ install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
 - Rebase to kmod-20
   Resolves: rhbz#1199646
 
-* Tue Jan 14 2015 David Shea <dshea@redhat.com> - 14-10
+* Wed Jan 14 2015 David Shea <dshea@redhat.com> - 14-10
 - Allow module paths to start with /usr
   Resolves: rhbz#1177266
 
