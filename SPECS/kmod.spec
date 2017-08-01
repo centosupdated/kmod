@@ -1,6 +1,6 @@
 Name:		kmod
 Version:	20
-Release:	15%{?dist}
+Release:	15%{?dist}.1
 Summary:	Linux kernel module management utilities
 
 Group:		System Environment/Kernel
@@ -128,6 +128,10 @@ install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
 %{_libdir}/libkmod.so
 
 %changelog
+* Wed Jul 12 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-15.el7_4.1
+- weak-modules: fallback weak-modules state if incompatible installed
+  Resolves: rhbz#1469990
+
 * Fri May 12 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-15
 - weak-modules: install weak link even if there is same name in extra.
   Resolves: rhbz#1450003
