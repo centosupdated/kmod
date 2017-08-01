@@ -1,6 +1,6 @@
 Name:		kmod
 Version:	20
-Release:	9%{?dist}
+Release:	15%{?dist}
 Summary:	Linux kernel module management utilities
 
 Group:		System Environment/Kernel
@@ -13,9 +13,9 @@ Exclusiveos:	Linux
 
 BuildRoot:	%(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 
-Patch01:	kmod-%{version}-%{release}-0001-depmod-Don-t-fall-back-to-uname-on-bad-version.patch
-Patch02:	kmod-%{version}-%{release}-0002-depmod-Ignore-PowerPC64-ABIv2-.TOC.-symbol.patch
-Patch03:	kmod-%{version}-%{release}-0003-libkmod-Handle-long-lines-in-proc-modules.patch
+Patch01:	kmod-0001-depmod-Don-t-fall-back-to-uname-on-bad-version.patch
+Patch02:	kmod-0002-depmod-Ignore-PowerPC64-ABIv2-.TOC.-symbol.patch
+Patch03:	kmod-0003-libkmod-Handle-long-lines-in-proc-modules.patch
 
 BuildRequires:	chrpath
 BuildRequires:	zlib-devel
@@ -128,6 +128,43 @@ install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
 %{_libdir}/libkmod.so
 
 %changelog
+* Fri May 12 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-15
+- weak-modules: install weak link even if there is same name in extra.
+  Resolves: rhbz#1450003
+
+* Fri May  5 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-14
+- weak-modules: check if kernel installed for the final depmod.
+  Resolves: rhbz#1448349
+
+* Mon Mar 27 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-13
+- Remove kmod-20.tar from sources, kmod-20.tar.xz is used.
+  Resolves: rhbz#1434319
+
+* Tue Feb 21 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-12
+- weak-modules: fix coverity introduced by latest changes
+- weak-modules: fix "permission denied" on some upgrades.
+  Resolves: rhbz#1416566
+
+* Thu Feb 16 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-11
+- Rebuild package with updated rpm macros.
+  Resolves: rhbz#1420768
+
+* Thu Feb  2 2017 Tony Camuso <tcamuso@redhat.com> - 20-10
+- Rename patches so they are not specific to the build. This was
+  causing problems with z-stream builds.
+  Resolves: rhbz#1416498
+
+* Mon Nov 28 2016 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-10
+- weak-modules: deprecate --delete-modules switch.
+- weak-modules: implement some pathes configuration from cmdline.
+- weak-modules: redesign to reuse depmod -aeE functionality
+  (with some preparation changes).
+  This is an updated version of the script which doesn't support
+  multiple installation of the same out-of-tree module (stored in the
+  'extra' subdirectory). But it more correctly checks dependencies
+  between the modules.
+  Resolves: rhbz#1367942
+
 * Fri Sep  2 2016 Tony Camuso <tcamuso@redhat.com> - 20-9
 - Must be bumped to 20-9 due to changes and version bumps in the
   7.2-z stream.
