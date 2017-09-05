@@ -557,7 +557,10 @@ validate_weak_links() {
 
         # again $tmp because of subshell, see read_modules_list() comment
         # create incompatibility report by depmod
-        /sbin/depmod $basedir -aeE $tmpdir/symvers-$krel -e $krel >$tmp 2>&1
+        # Shorcut if depmod finds a lot of incompatible modules elsewhere,
+        # we care only about weak-updates
+        /sbin/depmod $basedir -aeE $tmpdir/symvers-$krel $krel 2>&1 | \
+            grep "lib/modules/.*/weak-updates" 2>/dev/null >$tmp
         # parse it into symbols[] associative array in form a-la
         #   symbols["/path/to/the/module"]="list of bad symbols"
         while read line; do

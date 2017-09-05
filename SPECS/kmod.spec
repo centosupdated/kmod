@@ -1,6 +1,6 @@
 Name:		kmod
 Version:	20
-Release:	15%{?dist}.1
+Release:	15%{?dist}.2
 Summary:	Linux kernel module management utilities
 
 Group:		System Environment/Kernel
@@ -16,6 +16,7 @@ BuildRoot:	%(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 Patch01:	kmod-0001-depmod-Don-t-fall-back-to-uname-on-bad-version.patch
 Patch02:	kmod-0002-depmod-Ignore-PowerPC64-ABIv2-.TOC.-symbol.patch
 Patch03:	kmod-0003-libkmod-Handle-long-lines-in-proc-modules.patch
+Patch04:	kmod-0004-libkmod-elf-resolve-CRC-if-module-is-built-with-MODU.patch
 
 BuildRequires:	chrpath
 BuildRequires:	zlib-devel
@@ -63,6 +64,7 @@ applications that wish to load or unload Linux kernel modules.
 %patch01 -p1 -b .0001-depmod-Don-t-fall-back-to-uname-on-bad-version
 %patch02 -p1 -b .0002-depmod-Ignore-PowerPC64-ABIv2-.TOC.-symbol
 %patch03 -p1 -b .0003-libkmod-Handle-long-lines-in-proc-modules
+%patch04 -p1 -b .0004-libkmod-elf-resolve-CRC-if-module-is-built-with-MODU
 
 %build
 export V=1
@@ -128,6 +130,11 @@ install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
 %{_libdir}/libkmod.so
 
 %changelog
+* Thu Aug 17 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-15.el7_4.2
+- libkmod-elf: resolve CRC if module is built with MODULE_REL_CRCS.
+- weak-modules: process only weak-updates related depmod output.
+  Resolves: rhbz#1482385
+
 * Wed Jul 12 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-15.el7_4.1
 - weak-modules: fallback weak-modules state if incompatible installed
   Resolves: rhbz#1469990
