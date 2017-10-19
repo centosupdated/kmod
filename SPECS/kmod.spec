@@ -1,6 +1,6 @@
 Name:		kmod
 Version:	20
-Release:	15%{?dist}.2
+Release:	15%{?dist}.4
 Summary:	Linux kernel module management utilities
 
 Group:		System Environment/Kernel
@@ -130,6 +130,15 @@ install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
 %{_libdir}/libkmod.so
 
 %changelog
+* Fri Sep 15 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-15.el7_4.4
+- bump up version for internal reasons.
+  Related: rhbz#1489696.
+
+* Thu Sep 14 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-15.el7_4.3
+- weak-modules: implement dry run by symlink restoration.
+- weak-modules: fix dry-run for non-lib-modules installation.
+  Resolves: rhbz#1489696.
+
 * Thu Aug 17 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-15.el7_4.2
 - libkmod-elf: resolve CRC if module is built with MODULE_REL_CRCS.
 - weak-modules: process only weak-updates related depmod output.
