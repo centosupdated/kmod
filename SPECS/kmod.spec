@@ -1,6 +1,6 @@
 Name:		kmod
 Version:	20
-Release:	15%{?dist}.4
+Release:	15%{?dist}.6
 Summary:	Linux kernel module management utilities
 
 Group:		System Environment/Kernel
@@ -17,11 +17,14 @@ Patch01:	kmod-0001-depmod-Don-t-fall-back-to-uname-on-bad-version.patch
 Patch02:	kmod-0002-depmod-Ignore-PowerPC64-ABIv2-.TOC.-symbol.patch
 Patch03:	kmod-0003-libkmod-Handle-long-lines-in-proc-modules.patch
 Patch04:	kmod-0004-libkmod-elf-resolve-CRC-if-module-is-built-with-MODU.patch
+Patch05:	kmod-0005-depmod-backport-external-directories-support.patch
 
 BuildRequires:	chrpath
 BuildRequires:	zlib-devel
 BuildRequires:	xz-devel
 BuildRequires:  libxslt
+# Remove it as soon as no need for Patch05 anymore (Makefile.am updated)
+BuildRequires:  automake autoconf libtool
 
 Provides:	module-init-tools = 4.0-1
 Obsoletes:	module-init-tools < 4.0-1
@@ -65,9 +68,12 @@ applications that wish to load or unload Linux kernel modules.
 %patch02 -p1 -b .0002-depmod-Ignore-PowerPC64-ABIv2-.TOC.-symbol
 %patch03 -p1 -b .0003-libkmod-Handle-long-lines-in-proc-modules
 %patch04 -p1 -b .0004-libkmod-elf-resolve-CRC-if-module-is-built-with-MODU
+%patch05 -p1 -b .0005-depmod-backport-external-directories-support
 
 %build
 export V=1
+aclocal
+autoreconf --install --symlink
 %configure \
   --with-zlib \
   --with-xz
@@ -130,6 +136,15 @@ install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
 %{_libdir}/libkmod.so
 
 %changelog
+* Thu Nov 16 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-15.el7_4.6
+- Backport external directories support.
+  Related: rhbz#1511943.
+
+* Fri Nov 10 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-15.el7_4.5
+- weak-modules: use function to generate weak_updates_dir
+- weak-modules: implement dry-run on the tempdir
+  Resolves: rhbz#1511943.
+
 * Fri Sep 15 2017 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-15.el7_4.4
 - bump up version for internal reasons.
   Related: rhbz#1489696.

@@ -20,8 +20,11 @@ unset ${!changed_modules_*} ${!changed_initramfs_*}
 
 unset BASEDIR
 unset CHECK_INITRAMFS
+weak_updates_dir_override=""
 default_initramfs_prefix="/boot" # will be combined with BASEDIR
 dracut="/sbin/dracut"
+depmod="/sbin/depmod"
+depmod_orig="$depmod"
 declare -a modules
 declare -A module_krels
 declare -A weak_modules_before
@@ -87,6 +90,19 @@ krel_of_module() {
 krel_of_module_modinfo() {
     local module="$1"
     /sbin/modinfo -F vermagic "$module" | awk '{print $1}'
+}
+
+# weak_updates_dir:
+# gives the root directory for the weak-updates
+# We need some flexibility here because of dry-run.
+weak_updates_dir() {
+    local krel="$1"
+
+    if [[ -z "$weak_updates_dir_override" ]]; then
+        echo "$BASEDIR/lib/modules/$krel/weak-updates"
+    else
+        echo "$weak_updates_dir_override"
+    fi
 }
 
 # read_modules_list:
@@ -293,7 +309,7 @@ module_weak_link() {
         subpath="$module"
     fi
 
-    echo "$BASEDIR/lib/modules/$krel/weak-updates/${subpath#/}"
+    echo "$(weak_updates_dir $krel)/${subpath#/}"
 }
 
 # module_short_name:
@@ -328,7 +344,7 @@ is_weak_link() {
     local link="$1"
     local krel="$2"
 
-    echo $link | grep -q "lib/modules/$krel/weak-updates" || return 1
+    echo $link | grep -q "$(weak_updates_dir $krel)" || return 1
     [[ -L $link ]]
 }
 
@@ -366,6 +382,17 @@ find_modules() {
     done
 }
 
+# find_modules_dirs:
+# Takes a list of directories.
+# Produces list of module files in the subdirectories
+find_modules_dirs() {
+    local dirs="$*"
+
+    for dir in $dirs; do
+        find $dir -name '*.ko' 2>/dev/null
+    done
+}
+
 # find_installed_kernels:
 # Produces list of kernels, which modules are still installed
 find_installed_kernels() {
@@ -392,12 +419,51 @@ find_kernels_with_extra() {
 remove_weak_link_quiet() {
     local link="$1"
     local krel="$2"
-    local subpath="${link#*/lib/modules/$krel/weak-updates}"
+    local subpath="${link#*$(weak_updates_dir $krel)}"
 
     rm -f $link
-    ( cd "$BASEDIR/lib/modules/$krel/weak-updates" && \
+    ( cd "$(weak_updates_dir $krel)" && \
           rmdir --parents --ignore-fail-on-non-empty "$(dirname "${subpath#/}")" 2>/dev/null )
 }
+
+# prepare_for_dry_run:
+# Takes kernel release, creates temporary weak-modules directory for it
+# and depmod config to operate on it.
+# Sets the global state accordingly
+
+prepare_for_dry_run() {
+    local krel="$1"
+    local orig_dir
+    local dir
+    local conf="$tmpdir/depmod.conf"
+
+    [[ -z "$dry_run" ]] && return
+
+    #directory
+    orig_dir=$(weak_updates_dir $krel)
+    dir="$tmpdir/$krel/weak-updates"
+
+    mkdir -p "$dir"
+    # the orig_dir can be empty
+    cp -R "$orig_dir/*" "$dir" 2>/dev/null
+
+    weak_updates_dir_override="$dir"
+
+    #config
+    echo "search external extra built-in weak-updates" >"$conf"
+    echo "external $krel $dir" >>"$conf"
+
+    depmod="$depmod_orig -C $conf"
+}
+
+
+# finish_dry_run:
+# restore global state after dry_run changes
+finish_dry_run() {
+    weak_updates_dir_override=""
+    depmod="$depmod_orig"
+}
+
 
 #### Main logic
 
@@ -420,10 +486,15 @@ update_modules_for_krel() {
 
     [[ -r "$BASEDIR/boot/symvers-$krel.gz" ]] || return
 
+    prepare_for_dry_run $krel
+
     global_link_state_save $krel
     $func $krel
     if ! validate_weak_links $krel && [[ -n "$do_fallback" ]]; then
         global_link_state_restore $krel
+
+        finish_dry_run
+
         return;
     fi
 
@@ -433,6 +504,8 @@ update_modules_for_krel() {
         pr_verbose "Dry run: restoring configuration"
         global_link_state_restore $krel
     fi
+
+    finish_dry_run
 }
 
 # update_modules:
@@ -573,8 +646,8 @@ validate_weak_links() {
         # create incompatibility report by depmod
         # Shorcut if depmod finds a lot of incompatible modules elsewhere,
         # we care only about weak-updates
-        /sbin/depmod $basedir -aeE $tmpdir/symvers-$krel $krel 2>&1 | \
-            grep "lib/modules/.*/weak-updates" 2>/dev/null >$tmp
+        $depmod $basedir -naeE $tmpdir/symvers-$krel $krel 2>&1 1>/dev/null | \
+            grep "$(weak_updates_dir $krel)" 2>/dev/null >$tmp
         # parse it into symbols[] associative array in form a-la
         #   symbols["/path/to/the/module"]="list of bad symbols"
         while read line; do
@@ -638,7 +711,7 @@ global_link_state_save() {
     local target
 
     weak_modules_before=()
-    for link in $(find_modules $krel weak-updates | xargs); do
+    for link in $(find_modules_dirs $(weak_updates_dir $krel) | xargs); do
         target=$(readlink $link)
         weak_modules_before[$link]=$target
     done
@@ -652,11 +725,10 @@ global_link_state_restore() {
     local krel="$1"
     local link
     local target
-    local weak_modules_dir="$BASEDIR/lib/modules/$krel/weak-updates"
 
     pr_verbose "Falling back weak-modules state for kernel $krel"
 
-    ( cd "$weak_modules_dir" 2>/dev/null && rm -rf * )
+    ( cd "$(weak_updates_dir $krel)" 2>/dev/null && rm -rf * )
 
     for link in "${!weak_modules_before[@]}"; do
         target=${weak_modules_before[$link]}
@@ -678,7 +750,7 @@ global_link_state_announce_changes() {
     local new_target
     declare -A weak_modules_after
 
-    for link in $(find_modules $krel weak-updates | xargs); do
+    for link in $(find_modules_dirs $(weak_updates_dir $krel) | xargs); do
         target=${weak_modules_before[$link]}
         new_target=$(readlink $link)
         weak_modules_after[$link]=$new_target
@@ -745,7 +817,7 @@ add_kernel() {
 
 remove_kernel() {
     remove_krel=${1:-$(uname -r)}
-    weak_modules="$BASEDIR/lib/modules/$remove_krel/weak-updates"
+    weak_modules="$(weak_updates_dir $remove_krel)"
     module_has_changed $weak_modules $remove_krel
 
     # Remove everything beneath the weak-updates directory
@@ -855,7 +927,7 @@ for krel in ${!changed_modules_*}; do
     basedir=${BASEDIR:+-b $BASEDIR}
 
     if is_kernel_installed $krel; then
-        doit /sbin/depmod $basedir -ae -F $BASEDIR/boot/System.map-$krel $krel
+        doit $depmod $basedir -ae -F $BASEDIR/boot/System.map-$krel $krel
     else
         pr_verbose "Skipping depmod for non-installed kernel $krel"
     fi
