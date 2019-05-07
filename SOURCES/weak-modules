@@ -468,7 +468,7 @@ prepare_sandbox() {
 
     #config
     echo "search external extra built-in weak-updates" >"$conf"
-    echo "external $krel $dir" >>"$conf"
+    echo "external * $dir" >>"$conf"
 
     depmod="$depmod_orig -C $conf"
 }
