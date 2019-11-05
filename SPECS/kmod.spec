@@ -1,6 +1,6 @@
 Name:		kmod
 Version:	25
-Release:	11%{?dist}.2
+Release:	13%{?dist}
 Summary:	Linux kernel module management utilities
 
 Group:		System Environment/Kernel
@@ -123,13 +123,13 @@ install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
 %{_libdir}/libkmod.so
 
 %changelog
-* Wed Apr  3 2019 Yauheni Kaliuta <ykaliuta@redhat.com> - 25-11.el8_0.2
-- Rebuild because of gating.
-  Related: rhbz#1695557
+* Tue Apr 16 2019 Yauheni Kaliuta <ykaliuta@redhat.com> - 25-13
+- weak-modules: handle independent modules in one run
+  Resolves: rhbz#1695763
 
-* Wed Apr  3 2019 Yauheni Kaliuta <ykaliuta@redhat.com> - 25-11.el8_0.1
+* Tue Apr  2 2019 Yauheni Kaliuta <ykaliuta@redhat.com> - 25-12
 - weak-modules: use asterisk for kernel version in sandbox
-  Resolves: rhbz#1695557
+  Resolves: rhbz#1689052
 
 * Tue Feb  5 2019 Yauheni Kaliuta <ykaliuta@redhat.com> - 25-11
 - add PKCS7/openssl support.
