@@ -1,6 +1,6 @@
 Name:		kmod
 Version:	20
-Release:	25%{?dist}
+Release:	25%{?dist}.1
 Summary:	Linux kernel module management utilities
 
 Group:		System Environment/Kernel
@@ -138,6 +138,10 @@ install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
 %{_libdir}/libkmod.so
 
 %changelog
+* Thu Feb  6 2020 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-25.el7_7.1
+- weak-modules: backport extra/ dups fix
+  Resolves: rhbz#1799046
+
 * Wed Nov 21 2018 Yauheni Kaliuta <ykaliuta@redhat.com> - 20-25
 - weak-modules: do not make groups if there are no extra modules
   Related: rhbz#1643299
