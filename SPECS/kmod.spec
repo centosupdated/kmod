@@ -1,6 +1,6 @@
 Name:		kmod
 Version:	25
-Release:	13%{?dist}
+Release:	16%{?dist}
 Summary:	Linux kernel module management utilities
 
 Group:		System Environment/Kernel
@@ -13,6 +13,7 @@ Exclusiveos:	Linux
 
 Patch01:	kmod-signature-do-not-report-wrong-data-for-pkc-7-signatu.patch
 Patch02:	kmod-libkmod-signature-implement-pkcs7-parsing-with-opens.patch
+Patch03:	kmod-modprobe-ignore-builtin-module-on-recursive-removing.patch
 
 BuildRoot:     %(mktemp -ud %{_tmppath}/%{name}-%{version}-%{release}-XXXXXX)
 BuildRequires:	chrpath
@@ -55,6 +56,7 @@ applications that wish to load or unload Linux kernel modules.
 %setup -q
 %patch01 -p1
 %patch02 -p1
+%patch03 -p1
 
 %build
 export V=1
@@ -123,6 +125,19 @@ install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
 %{_libdir}/libkmod.so
 
 %changelog
+* Mon Dec  9 2019 Yauheni Kaliuta <ykaliuta@redhat.com> - 25-16
+- weak-modules: update_modules_for_krel: always finish sandbox
+- weak-modules: groupping: use dependencies of extra/ provider
+  Resolves: rhbz#1778889
+
+* Mon Dec  9 2019 Yauheni Kaliuta <ykaliuta@redhat.com> - 25-15
+- weak-modules: reverse checking order for add-kernel
+  Resolves: rhbz#1755196
+
+* Mon Dec  2 2019 Yauheni Kaliuta <ykaliuta@redhat.com> - 25-14
+- modprobe: do not fail on built-in modules
+  Resolves: rhbz#1767513
+
 * Tue Apr 16 2019 Yauheni Kaliuta <ykaliuta@redhat.com> - 25-13
 - weak-modules: handle independent modules in one run
   Resolves: rhbz#1695763
