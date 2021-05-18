@@ -1,6 +1,6 @@
 Name:		kmod
 Version:	25
-Release:	16%{?dist}.1
+Release:	17%{?dist}
 Summary:	Linux kernel module management utilities
 
 Group:		System Environment/Kernel
@@ -125,9 +125,9 @@ install -m 0644 %{SOURCE2} $RPM_BUILD_ROOT%{_sysconfdir}/depmod.d/dist.conf
 %{_libdir}/libkmod.so
 
 %changelog
-* Mon Jan 11 2021 Yauheni Kaliuta <ykaliuta@redhat.com> - 25-16_el8_3.1
+* Fri Dec 18 2020 Yauheni Kaliuta <ykaliuta@redhat.com> - 25-17
 - weak-modules: reset compatible_modules if configuration is not valid
-  Resolves: rhbz#1915253
+  Resolves: rhbz#1907855
 
 * Mon Dec  9 2019 Yauheni Kaliuta <ykaliuta@redhat.com> - 25-16
 - weak-modules: update_modules_for_krel: always finish sandbox
